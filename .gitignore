@@ -1,6 +1,32 @@
+# Python
 __pycache__/
 *.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+
+# Env
 .env
-.DS_Store
+.env.*
+
+# Node
+node_modules/
 frontend/node_modules/
+
+# Build
+dist/
 frontend/dist/
+build/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+/tmp/
+
+# IDE
+.vscode/
+.idea/

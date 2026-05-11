@@ -11,7 +11,6 @@ export default function App() {
   const [data, setData]           = useState(null)
   const [loading, setLoading]     = useState(false)
   const [updatedAt, setUpdatedAt] = useState(null)
-  const [qualified, setQualified] = useState(2)
 
   async function refresh() {
     setLoading(true)
@@ -35,20 +34,21 @@ export default function App() {
     fetch(`${API}/api/data`)
       .then(r => r.json())
       .then(d => {
-        if (d.seconds?.length) { setData(d); setUpdatedAt(d.updated_at) }
+        if (d.elevenths?.length) { setData(d); setUpdatedAt(d.updated_at) }
       })
       .catch(() => {})
   }, [])
 
   return (
     <Layout>
-      <Header onRefresh={refresh} loading={loading} updatedAt={updatedAt} qualified={qualified} onQualified={setQualified} />
+      <Header onRefresh={refresh} loading={loading} updatedAt={updatedAt} />
 
       <Wrap>
         <Rule>
-          <strong>Règle officielle (Art. 24.2 DAF)</strong> — Points obtenus lors des matchs{' '}
-          <strong>aller/retour contre les équipes classées 1ᵉ à 5ᵉ</strong> du groupe.
-          Départage : fair-play, puis goal-average général.
+          <strong>Art. 6b – Règlement CN U19 FFF 2025-2026</strong> — Points obtenus en aller/retour contre les{' '}
+          <strong>5 équipes classées immédiatement avant le 11ᵉ (places 6 à 10)</strong>.
+          Le pire 11ᵉ est relégué en championnat régional.
+          Départage : Carton Bleu, puis tirage au sort.
         </Rule>
 
         <Tabs>
@@ -75,7 +75,7 @@ export default function App() {
         )}
 
         {data && !loading && tab === 'classement' && (
-          <Classement seconds={data.seconds} qualified={qualified} />
+          <Classement elevenths={data.elevenths} />
         )}
 
         {data && !loading && tab === 'groupes' && (
@@ -96,7 +96,7 @@ const Wrap = styled.main`
 `
 
 const Rule = styled.div`
-  border-left: 3px solid var(--accent);
+  border-left: 3px solid var(--green);
   background: var(--surface);
   border-radius: var(--radius);
   padding: 14px 18px;

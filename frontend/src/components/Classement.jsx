@@ -2,30 +2,26 @@ import styled from 'styled-components'
 
 function sgn(n) { return n >= 0 ? `+${n}` : String(n) }
 
-export default function Classement({ seconds, qualified = 2 }) {
-  if (!seconds?.length) return null
+export default function Classement({ elevenths }) {
+  if (!elevenths?.length) return null
 
-  const labels = ['1ᵉʳ meilleur 2ᵉ', '2ᵉ meilleur 2ᵉ', '3ᵉ meilleur 2ᵉ']
-  const cls    = ['gold', 'silver', 'bronze']
-  const podium = seconds.slice(0, Math.min(3, qualified))
+  // Seul le #1 (pire) est relégué
+  const worst = elevenths[0]
 
   return (
     <>
-      <Podium>
-        {podium.map((s, i) => (
-          <Pod key={s.group} rank={cls[i]}>
-            <PodRank rank={cls[i]}>{labels[i]}</PodRank>
-            <PodName>{s.name}</PodName>
-            <PodGroup>{s.group}</PodGroup>
-            <PodStats>
-              <Ps><PsV>{s.pts}</PsV><PsL>Pts*</PsL></Ps>
-              <Ps><PsV>{s.j}</PsV><PsL>J*</PsL></Ps>
-              <Ps><PsV>{sgn(s.diff)}</PsV><PsL>Diff*</PsL></Ps>
-              <Ps><PsV>{s.bp}</PsV><PsL>Bp*</PsL></Ps>
-            </PodStats>
-          </Pod>
-        ))}
-      </Podium>
+      {/* Carte "relégué" mise en avant */}
+      <RelegCard>
+        <RelegTag>⚠ Relégué en championnat régional</RelegTag>
+        <RelegName>{worst.name}</RelegName>
+        <RelegGroup>{worst.group}</RelegGroup>
+        <RelegStats>
+          <Rs><RsV>{worst.pts}</RsV><RsL>Pts*</RsL></Rs>
+          <Rs><RsV>{worst.j}</RsV><RsL>J*</RsL></Rs>
+          <Rs><RsV>{sgn(worst.diff)}</RsV><RsL>Diff*</RsL></Rs>
+          <Rs><RsV>{worst.total_pts}</RsV><RsL>Pts gén.</RsL></Rs>
+        </RelegStats>
+      </RelegCard>
 
       <TblWrap>
         <table>
@@ -40,7 +36,7 @@ export default function Classement({ seconds, qualified = 2 }) {
               <th>N</th>
               <th>P</th>
               <th>Diff gén.</th>
-              <ThSep title="Points obtenus uniquement contre les équipes classées 1ᵉ à 5ᵉ">Pts*</ThSep>
+              <ThSep title="Points obtenus uniquement contre les équipes classées 6ᵉ à 10ᵉ de la poule (Art. 6b)">Pts*</ThSep>
               <ThSep>J*</ThSep>
               <th>G*</th>
               <th>N*</th>
@@ -51,25 +47,25 @@ export default function Classement({ seconds, qualified = 2 }) {
             </tr>
           </thead>
           <tbody>
-            {seconds.map((s, i) => (
+            {elevenths.map((s, i) => (
               <tr key={s.group}>
                 <td style={{ color: 'var(--text3)' }}>{i + 1}</td>
-                <Tn>{s.name}</Tn>
+                <Tn relegated={i === 0}>{s.name}</Tn>
                 <td style={{ color: 'var(--text2)' }}>{s.group}</td>
                 <td>{s.total_pts ?? '—'}</td>
                 <td style={{ color: 'var(--text2)' }}>{s.total_j ?? '—'}</td>
                 <td style={{ color: 'var(--text2)' }}>{s.total_g ?? '—'}</td>
                 <td style={{ color: 'var(--text2)' }}>{s.total_n ?? '—'}</td>
                 <td style={{ color: 'var(--text2)' }}>{s.total_p ?? '—'}</td>
-                <td style={{ color: s.total_diff > 0 ? 'var(--green)' : s.total_diff < 0 ? 'var(--red)' : 'var(--text2)' }}>{sgn(s.total_diff)}</td>
+                <td style={{ color: s.total_diff > 0 ? 'var(--positive)' : s.total_diff < 0 ? 'var(--red)' : 'var(--text2)' }}>{sgn(s.total_diff)}</td>
                 <TdSep>{s.pts}</TdSep>
                 <TdSep style={{ color: 'var(--text2)' }}>{s.j}</TdSep>
                 <td style={{ color: 'var(--text2)' }}>{s.win}</td>
                 <td style={{ color: 'var(--text2)' }}>{s.nul}</td>
                 <td style={{ color: 'var(--text2)' }}>{s.def}</td>
-                <td style={{ color: s.diff > 0 ? 'var(--green)' : s.diff < 0 ? 'var(--red)' : 'var(--text2)' }}>{sgn(s.diff)}</td>
+                <td style={{ color: s.diff > 0 ? 'var(--positive)' : s.diff < 0 ? 'var(--red)' : 'var(--text2)' }}>{sgn(s.diff)}</td>
                 <td style={{ color: 'var(--text2)' }}>{s.bp}</td>
-                <td><Badge qualified={i < qualified}>{i < qualified ? 'Qualifié' : 'Éliminé'}</Badge></td>
+                <td><Badge relegated={i === 0}>{i === 0 ? 'Relégué' : 'Maintenu'}</Badge></td>
               </tr>
             ))}
           </tbody>
@@ -77,68 +73,61 @@ export default function Classement({ seconds, qualified = 2 }) {
       </TblWrap>
 
       <Note>
-        * calculé uniquement sur les matchs contre les équipes classées 1ᵉ à 5ᵉ de la poule (Art. 24.2 DAF)<br />
-        Départage : points* → fair-play (non automatisé) → goal-average général (Diff gén.)
+        * calculé uniquement sur les matchs contre les équipes classées 6ᵉ à 10ᵉ de la poule (Art. 6b – Règlement CN U19 FFF 2025-2026)<br />
+        Départage : points* → Carton Bleu → tirage au sort
       </Note>
     </>
   )
 }
 
-const rankColors = { gold: '#FFD700', silver: '#C0C0C0', bronze: '#CD7F32' }
+/* ── Carte relégué ───────────────────────────────────── */
 
-const Podium = styled.div`
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 14px;
-  margin-bottom: 2.5rem;
-`
-
-const Pod = styled.div`
-  background: var(--surface);
-  border: 1px solid var(--border);
+const RelegCard = styled.div`
+  background: rgba(255,85,51,0.06);
+  border: 1px solid rgba(255,85,51,0.25);
   border-radius: var(--radius);
-  padding: 22px;
+  padding: 22px 28px;
+  margin-bottom: 2rem;
   position: relative;
   overflow: hidden;
-  transition: transform 0.2s, box-shadow 0.2s;
-  &:hover { transform: translateY(-3px); box-shadow: 0 12px 32px rgba(0,0,0,0.4); }
   &::after {
     content: '';
     position: absolute;
     top: 0; left: 0; right: 0;
     height: 2px;
-    background: ${p => rankColors[p.rank]};
+    background: var(--green);
   }
 `
 
-const PodRank = styled.div`
+const RelegTag = styled.div`
   font-size: 10px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
+  color: var(--green);
   margin-bottom: 12px;
-  color: ${p => rankColors[p.rank]};
 `
 
-const PodName = styled.div`
+const RelegName = styled.div`
   font-family: 'Syne', sans-serif;
-  font-size: 16px;
+  font-size: 22px;
   font-weight: 700;
   color: #fff;
   margin-bottom: 4px;
-  line-height: 1.2;
 `
 
-const PodGroup = styled.div`
+const RelegGroup = styled.div`
   font-size: 11px;
   color: var(--text2);
   margin-bottom: 16px;
   letter-spacing: 0.06em;
 `
 
-const PodStats = styled.div`display: flex; gap: 18px;`
-const Ps = styled.div`text-align: center;`
-const PsV = styled.div`font-size: 20px; font-weight: 500; color: var(--green);`
-const PsL = styled.div`font-size: 10px; color: var(--text3); letter-spacing: 0.06em; margin-top: 3px;`
+const RelegStats = styled.div`display: flex; gap: 24px;`
+const Rs = styled.div`text-align: center;`
+const RsV = styled.div`font-size: 22px; font-weight: 500; color: var(--green);`
+const RsL = styled.div`font-size: 10px; color: var(--text3); letter-spacing: 0.06em; margin-top: 3px;`
+
+/* ── Table ───────────────────────────────────────────── */
 
 const TblWrap = styled.div`overflow-x: auto; margin-bottom: 1rem;`
 
@@ -149,7 +138,7 @@ const Tn = styled.td`
   font-family: 'Syne', sans-serif;
   font-weight: 700;
   font-size: 13px;
-  color: #fff;
+  color: ${p => p.relegated ? 'var(--green)' : '#fff'};
 `
 
 const Badge = styled.span`
@@ -160,9 +149,9 @@ const Badge = styled.span`
   letter-spacing: 0.08em;
   text-transform: uppercase;
   font-weight: 500;
-  background: ${p => p.qualified ? 'var(--green-dim)' : 'transparent'};
-  color: ${p => p.qualified ? 'var(--green)' : 'var(--text3)'};
-  border: 1px solid ${p => p.qualified ? 'rgba(42,255,143,0.25)' : 'var(--border2)'};
+  background: ${p => p.relegated ? 'rgba(255,85,51,0.12)' : 'transparent'};
+  color: ${p => p.relegated ? 'var(--green)' : 'var(--text3)'};
+  border: 1px solid ${p => p.relegated ? 'rgba(255,85,51,0.3)' : 'var(--border2)'};
 `
 
 const Note = styled.p`

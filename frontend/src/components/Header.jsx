@@ -1,25 +1,15 @@
 import styled, { keyframes } from 'styled-components'
 
-const Q_OPTIONS = [1, 2, 3, 4, 5, 6, 7, 8]
-
-export default function Header({ onRefresh, loading, updatedAt, qualified, onQualified }) {
+export default function Header({ onRefresh, loading, updatedAt }) {
   return (
     <HeaderEl>
       <div>
-        <LogoTag>District Alsace Football · Saison 2025/2026</LogoTag>
-        <H1>Meilleurs <em>2ᵉ</em><br />D4 Alsace</H1>
-        <Sub>Art. 24.2 DAF · Points vs 5 premiers · 9 Poules</Sub>
+        <LogoTag>Fédération Française de Football · Saison 2025/2026</LogoTag>
+        <H1>Pire <em>11ᵉ</em><br />CN U19</H1>
+        <Sub>Art. 6b – Règlement CN U19 FFF 2025-2026 · 4 Poules</Sub>
         {updatedAt && <Meta>Données du {updatedAt}</Meta>}
       </div>
       <Controls>
-        <QualifBlock>
-          <QualifLabel>Qualifiés</QualifLabel>
-          <QualifBtns>
-            {Q_OPTIONS.map(n => (
-              <QBtn key={n} active={qualified === n} onClick={() => onQualified(n)}>{n}</QBtn>
-            ))}
-          </QualifBtns>
-        </QualifBlock>
         <Btn onClick={onRefresh} disabled={loading}>
           {loading ? 'Calcul en cours…' : 'Calculer le classement'}
         </Btn>
@@ -91,32 +81,6 @@ const Controls = styled.div`
   gap: 14px;
 `
 
-const QualifBlock = styled.div`display: flex; flex-direction: column; align-items: flex-end; gap: 6px;`
-
-const QualifLabel = styled.div`
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--text3);
-`
-
-const QualifBtns = styled.div`display: flex; gap: 4px;`
-
-const QBtn = styled.button`
-  font-family: 'DM Mono', monospace;
-  font-size: 11px;
-  font-weight: 500;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  border: 1px solid ${p => p.active ? 'var(--green)' : 'var(--border2)'};
-  background: ${p => p.active ? 'rgba(42,255,143,0.12)' : 'transparent'};
-  color: ${p => p.active ? 'var(--green)' : 'var(--text2)'};
-  cursor: pointer;
-  transition: all 0.12s;
-  &:hover { border-color: var(--green); color: var(--green); }
-`
-
 const Btn = styled.button`
   font-family: 'DM Mono', monospace;
   font-size: 13px;
@@ -124,13 +88,13 @@ const Btn = styled.button`
   letter-spacing: 0.06em;
   padding: 13px 28px;
   background: var(--green);
-  color: #000;
+  color: #fff;
   border: none;
   border-radius: var(--radius);
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s;
-  &:hover { background: #4fffaa; box-shadow: 0 6px 24px var(--green-glow); transform: translateY(-1px); }
+  &:hover { filter: brightness(1.15); box-shadow: 0 6px 24px var(--green-glow); transform: translateY(-1px); }
   &:active { transform: translateY(0); }
   &:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
 `

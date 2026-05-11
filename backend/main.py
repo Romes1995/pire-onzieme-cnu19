@@ -17,13 +17,13 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5176"],
+    allow_origins=["http://localhost:5179"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-CP_NO    = 436240
-GROUPS   = list("ABCDEFGHI")
+CP_NO    = 439015
+GROUPS   = list("ABCD")
 SITE     = "https://epreuves.fff.fr"
 API_BASE = f"{SITE}/api/data"
 UA       = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36"
@@ -186,6 +186,12 @@ def _fetch_semaines() -> list:
     return result
 
 
+def _club_name(raw: str) -> str:
+    """Supprime le suffixe numérique catégorie (' 21', ' 23', …) présent dans /matches
+    mais absent de /classement_journees (ex: 'USL DUNKERQUE 21' → 'USL DUNKERQUE')."""
+    return re.sub(r'\s+\d+$', '', (raw or "").strip())
+
+
 def _fetch_matches_week(gpNo: int, sem_idx: int, date_debut: str, date_fin: str):
     """Retourne (sem_idx, liste de matchs joués) pour une semaine."""
     d = _api_get(
@@ -202,8 +208,8 @@ def _fetch_matches_week(gpNo: int, sem_idx: int, date_debut: str, date_fin: str)
             continue
         rec = df.get("recevant", {})
         vis = df.get("visiteur", {})
-        home = rec.get("club", {}).get("nom", "")
-        away = vis.get("club", {}).get("nom", "")
+        home = _club_name(rec.get("club", {}).get("nom", ""))
+        away = _club_name(vis.get("club", {}).get("nom", ""))
         if home and away:
             matches.append({
                 "home": home,
@@ -235,7 +241,7 @@ def fetch_all_matches(gpNo: int, semaines: list) -> list:
     return all_matches
 
 
-# ── Calcul meilleurs 2e ───────────────────────────────────────
+# ── Calcul pire 11e ──────────────────────────────────────────
 
 def norm(s: str) -> str:
     s = s.lower().strip()
@@ -244,26 +250,35 @@ def norm(s: str) -> str:
     return re.sub(r"\s+", "", s)
 
 
-def compute_second(teams: list, matches: list) -> Optional[dict]:
-    if len(teams) < 2:
+def compute_eleventh(teams: list, matches: list) -> Optional[dict]:
+    if len(teams) < 11:
         return None
     st    = sorted(teams, key=lambda t: t["pos"])
-    sec   = st[1]
-    top5n = [norm(t["name"]) for t in st[:5]]
-    top5  = [t["name"] for t in st[:5]]
+    elev  = st[10]                              # 11e place (index 10)
+    bot5n = [norm(t["name"]) for t in st[5:10]]  # places 6–10 (immédiatement avant le 11e)
+    bot5  = [t["name"] for t in st[5:10]]
+
+    print(f"    🔍 11e : {elev['name']!r}")
+    print(f"    🔍 bot5 (places 6–10) : {bot5}")
+    match_names = sorted({m['home'] for m in matches} | {m['away'] for m in matches})
+    print(f"    🔍 {len(matches)} matchs — équipes uniques : {match_names}")
+    elev_matches = [m for m in matches
+                    if norm(m["home"]) == norm(elev["name"])
+                    or norm(m["away"]) == norm(elev["name"])]
+    print(f"    🔍 matchs du 11e trouvés : {len(elev_matches)}")
 
     detail = []
     pts = j = win = nul = def_ = bp = bc = 0
     opp_count: dict = {}
 
     for m in matches:
-        is_home = norm(m["home"]) == norm(sec["name"])
-        is_away = norm(m["away"]) == norm(sec["name"])
+        is_home = norm(m["home"]) == norm(elev["name"])
+        is_away = norm(m["away"]) == norm(elev["name"])
         if not is_home and not is_away:
             continue
         opp  = m["away"] if is_home else m["home"]
         nopp = norm(opp)
-        if nopp not in top5n:
+        if nopp not in bot5n:
             continue
         j += 1
         sg = m["hg"] if is_home else m["ag"]
@@ -277,7 +292,7 @@ def compute_second(teams: list, matches: list) -> Optional[dict]:
         detail.append({"opp": opp, "sg": sg, "og": og, "res": res, "is_home": is_home, "leg": leg})
 
     return {
-        "name":       sec["name"],
+        "name":       elev["name"],
         "pts":        pts,
         "j":          j,
         "win":        win,
@@ -286,15 +301,15 @@ def compute_second(teams: list, matches: list) -> Optional[dict]:
         "bp":         bp,
         "bc":         bc,
         "diff":       bp - bc,
-        "total_diff": sec["diff"],
-        "total_bp":   sec["bp"],
-        "total_pts":  sec["pts"],
-        "total_j":    sec["j"],
-        "total_g":    sec["g"],
-        "total_n":    sec["n"],
-        "total_p":    sec["p"],
+        "total_diff": elev["diff"],
+        "total_bp":   elev["bp"],
+        "total_pts":  elev["pts"],
+        "total_j":    elev["j"],
+        "total_g":    elev["g"],
+        "total_n":    elev["n"],
+        "total_p":    elev["p"],
         "detail":     detail,
-        "top5":       top5,
+        "bot5":       bot5,
     }
 
 
@@ -326,7 +341,7 @@ def refresh():
     print(f"   {len(semaines)} semaines passées trouvées")
 
     all_groups = []
-    seconds    = []
+    elevenths  = []
 
     for i, grp in enumerate(GROUPS):
         gpNo = i + 1
@@ -335,32 +350,33 @@ def refresh():
         teams = fetch_classement(gpNo)
         matches = fetch_all_matches(gpNo, semaines)
 
-        s = compute_second(teams, matches)
+        s = compute_eleventh(teams, matches)
         group_obj = {
-            "group":  grp,
-            "teams":  teams,
-            "second": {**s, "group": f"Poule {grp}"} if s else None,
+            "group":    grp,
+            "teams":    teams,
+            "eleventh": {**s, "group": f"Poule {grp}"} if s else None,
         }
         all_groups.append(group_obj)
         if s:
-            seconds.append({**s, "group": f"Poule {grp}"})
+            elevenths.append({**s, "group": f"Poule {grp}"})
 
         print(f"{'OK' if teams else 'ERR'} ({len(teams)} éq, {len(matches)} matchs)")
 
-    seconds.sort(key=lambda s: (
-        -s["pts"], -s["diff"], -s["bp"], -s["total_diff"], -s["total_bp"]
+    # Tri ascendant : le pire 11e (moins de points) en premier
+    elevenths.sort(key=lambda s: (
+        s["pts"], s["diff"], s["bp"], s["total_diff"], s["total_bp"]
     ))
 
     now = datetime.now().strftime("%d/%m/%Y à %H:%M")
-    _cache["data"]       = {"groups": all_groups, "seconds": seconds}
+    _cache["data"]       = {"groups": all_groups, "elevenths": elevenths}
     _cache["updated_at"] = now
 
-    print(f"\n✅ Done — {len(seconds)} deuxièmes calculés\n")
-    return {"updated_at": now, "groups": all_groups, "seconds": seconds}
+    print(f"\n✅ Done — {len(elevenths)} onzièmes calculés\n")
+    return {"updated_at": now, "groups": all_groups, "elevenths": elevenths}
 
 
 @app.get("/api/data")
 def get_data():
     if not _cache["data"]:
-        return {"groups": [], "seconds": [], "updated_at": None}
+        return {"groups": [], "elevenths": [], "updated_at": None}
     return {**_cache["data"], "updated_at": _cache["updated_at"]}

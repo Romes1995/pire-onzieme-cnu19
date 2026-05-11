@@ -32,8 +32,8 @@ export default function Groupes({ groups }) {
 
   return (
     <Grid>
-      {groups.map(({ group, teams, second: s }) => {
-        const top5 = (teams ?? []).slice(0, 5)
+      {groups.map(({ group, teams, eleventh: s }) => {
+        const bot5 = (teams ?? []).slice(5, 10)    // places 6–10 (immédiatement avant le 11e)
 
         // Group detail matches by opponent (normalized) → aller/retour
         const matchByOpp = {}
@@ -49,16 +49,16 @@ export default function Groupes({ groups }) {
           <GCard key={group}>
             <GCardHead>
               <GCardTitle>Poule {group}</GCardTitle>
-              {s && <GCardSecond>2ᵉ : <strong>{s.name}</strong></GCardSecond>}
+              {s && <GCardSecond>11ᵉ : <strong>{s.name}</strong></GCardSecond>}
             </GCardHead>
 
             <GCardBody>
-              {/* ── Top 5 ── */}
-              <SectionLabel>Classement</SectionLabel>
+              {/* ── Places 6–10 ── */}
+              <SectionLabel>Places 6–10</SectionLabel>
               <Top5Grid>
-                {top5.map((t, i) => (
+                {bot5.map((t, i) => (
                   <TopCard key={t.name} rank={i}>
-                    <TopRank>{i + 1}</TopRank>
+                    <TopRank>{(teams ?? []).indexOf(t) + 1}</TopRank>
                     <TopName>{t.name}</TopName>
                     <TopStats>
                       <TopStat><TopVal>{t.pts}</TopVal><TopLbl>pts</TopLbl></TopStat>
@@ -70,28 +70,28 @@ export default function Groupes({ groups }) {
               </Top5Grid>
 
               {!s ? (
-                <NoData>Données non disponibles</NoData>
+                <NoData>Données non disponibles (moins de 11 équipes)</NoData>
               ) : (
                 <>
                   <Divider />
 
-                  {/* ── 2ᵉ en évidence ── */}
+                  {/* ── 11ᵉ en évidence ── */}
                   <SecondHero>
                     <SecondLeft>
-                      <SecondLabel>2ᵉ du groupe</SecondLabel>
+                      <SecondLabel>11ᵉ du groupe</SecondLabel>
                       <SecondName>{s.name}</SecondName>
                     </SecondLeft>
                     <SecondRight>
-                      <SecondStat><SecondVal>{s.total_pts ?? teams?.[1]?.pts ?? '—'}</SecondVal><SecondLbl>pts gén.</SecondLbl></SecondStat>
+                      <SecondStat><SecondVal>{s.total_pts ?? teams?.[10]?.pts ?? '—'}</SecondVal><SecondLbl>pts gén.</SecondLbl></SecondStat>
                       <SecondStat><SecondVal highlight>{s.pts}</SecondVal><SecondLbl>pts*</SecondLbl></SecondStat>
                       <SecondStat diff={s.diff}><SecondVal>{sgn(s.diff)}</SecondVal><SecondLbl>diff*</SecondLbl></SecondStat>
                     </SecondRight>
                   </SecondHero>
 
-                  {/* ── Matchs vs top 5 (pastilles aller/retour) ── */}
-                  <SectionLabel style={{ marginTop: '16px' }}>Résultats vs top 5</SectionLabel>
+                  {/* ── Matchs vs places 6–10 (pastilles aller/retour) ── */}
+                  <SectionLabel style={{ marginTop: '16px' }}>Résultats vs places 6–10</SectionLabel>
                   <MatchGrid>
-                    {top5.filter(t => normName(t.name) !== normName(s.name)).map((t) => {
+                    {bot5.filter(t => normName(t.name) !== normName(s.name)).map((t) => {
                       const ms = matchByOpp[normName(t.name)] ?? {}
                       return (
                         <MatchLine key={t.name}>
@@ -202,7 +202,7 @@ const TopStat = styled.div`text-align: right;`
 const TopVal = styled.div`
   font-size: 12px;
   font-weight: 500;
-  color: ${p => p.diff > 0 ? 'var(--green)' : p.diff < 0 ? 'var(--red)' : 'var(--text)'};
+  color: ${p => p.diff > 0 ? 'var(--positive)' : p.diff < 0 ? 'var(--red)' : 'var(--text)'};
 `
 const TopLbl = styled.div`font-size: 9px; color: var(--text3); letter-spacing: 0.05em;`
 
@@ -212,15 +212,15 @@ const Divider = styled.div`
   margin: 16px 0;
 `
 
-/* 2ᵉ hero */
+/* 11ᵉ hero */
 const SecondHero = styled.div`
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   padding: 14px 16px;
-  background: rgba(42,255,143,0.05);
-  border: 1px solid rgba(42,255,143,0.15);
+  background: rgba(255,85,51,0.05);
+  border: 1px solid rgba(255,85,51,0.18);
   border-radius: var(--radius);
 `
 
@@ -230,7 +230,7 @@ const SecondLabel = styled.div`
   font-size: 9px;
   letter-spacing: 0.18em;
   text-transform: uppercase;
-  color: rgba(42,255,143,0.5);
+  color: rgba(255,85,51,0.6);
   margin-bottom: 4px;
 `
 
@@ -246,7 +246,7 @@ const SecondStat = styled.div`text-align: center;`
 const SecondVal = styled.div`
   font-size: 16px;
   font-weight: 600;
-  color: ${p => p.highlight ? 'var(--green)' : p.diff > 0 ? 'var(--green)' : p.diff < 0 ? 'var(--red)' : '#fff'};
+  color: ${p => p.highlight ? 'var(--green)' : p.diff > 0 ? 'var(--positive)' : p.diff < 0 ? 'var(--red)' : '#fff'};
 `
 const SecondLbl = styled.div`font-size: 9px; color: var(--text3); letter-spacing: 0.05em; margin-top: 2px;`
 
